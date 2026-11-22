@@ -58,7 +58,8 @@ async function clock(user, { challengeId, response } = {}) {
 /** Hours per person per day for the last N days (a shift crossing midnight is split between days). */
 async function hoursReport(days = 7) {
   const [shifts] = await pool.query(
-    `SELECT s.user_id, u.full_name, r.name AS role, s.clock_in, s.clock_out, s.method
+    `SELECT s.user_id, u.full_name, r.name AS role, s.clock_in, s.clock_out, s.method,
+            IFNULL(s.clock_out, NOW()) AS clock_end
        FROM staff_shifts s JOIN users u ON u.id=s.user_id JOIN roles r ON r.id=u.role_id
       WHERE IFNULL(s.clock_out, NOW()) >= CURDATE() - INTERVAL ? DAY ORDER BY s.clock_in`, [days - 1]);
   const people = new Map();
@@ -66,7 +67,7 @@ async function hoursReport(days = 7) {
   for (const s of shifts) {
     const p = people.get(s.user_id) || { userId: s.user_id, name: s.full_name, role: s.role, days: {}, total: 0,
       clockedIn: false, unverified: 0 };
-    let a = toDate(s.clock_in); const b = s.clock_out ? toDate(s.clock_out) : new Date();
+    let a = toDate(s.clock_in); const b = toDate(s.clock_end);   // open shift ends at MySQL NOW(), same clock as clock_in (D-07)
     if (!s.clock_out) p.clockedIn = true;
     if (s.method === 'no_fingerprint') p.unverified += 1;
     while (a < b) {                                     // split at midnight
