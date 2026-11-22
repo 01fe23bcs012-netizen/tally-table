@@ -1,0 +1,22 @@
+# go2rtc config for TallyTable - connects your existing CCTV to the Camera supervisor.
+# 1. Put your camera's RTSP address on each line below (see the README for formats).
+# 2. Run go2rtc next to this file:   ./go2rtc -config go2rtc.yaml
+# 3. In TallyTable > Camera supervisor, choose "Existing CCTV camera" and paste the stream address.
+
+api:
+  listen: ":1984"      # web page + streams on http://<this-PC>:1984
+  origin: "*"          # REQUIRED: lets the TallyTable page read the video frames
+
+streams:
+  # ---- Hikvision (camera or NVR) - 102 = channel 1 sub-stream, 202 = channel 2 sub-stream ----
+  kitchen_pass: rtsp://admin:YOUR_PASSWORD@192.168.1.64:554/Streaming/Channels/102
+
+  # ---- CP Plus / Dahua - channel=1, subtype=1 = sub-stream ----
+  counter: rtsp://admin:YOUR_PASSWORD@192.168.1.108:554/cam/realmonitor?channel=1&subtype=1
+
+  # ---- MJPEG copies: use these if the picture will not play (H.265 cameras) - needs ffmpeg ----
+  kitchen_pass_mjpeg: ffmpeg:kitchen_pass#video=mjpeg
+  counter_mjpeg: ffmpeg:counter#video=mjpeg
+
+  # ---- No CCTV (e.g. at college)? An Android phone with the "IP Webcam" app works as a camera ----
+  # phone: rtsp://192.168.1.50:8080/h264_ulaw.sdp
